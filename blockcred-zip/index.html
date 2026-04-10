@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>BlockCred Worker App</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+html,body{width:100%;min-height:100%;background:#d8cff0}
+:root{
+  --p:#6c3fc5;--pl:#f0eafa;--pm:#9b6dd6;--pd:#4a2a8a;
+  --bg:#f7f5ff;--card:#fff;--text:#1a1228;--muted:#7a7090;
+  --border:#e5dff5;--green:#22c55e;--red:#ef4444;
+}
+body{display:flex;justify-content:center;align-items:flex-start;padding:24px 0 40px}
+.phone{
+  width:375px;min-height:780px;height:780px;
+  background:var(--bg);border-radius:36px;
+  border:2.5px solid #bbb;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+  box-shadow:0 16px 48px rgba(108,63,197,0.22);
+  flex-shrink:0;
+}
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden;position:absolute;top:0;left:0;width:100%}
+.screen.active{display:flex}
+/* TOPBAR */
+.topbar{height:54px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0;z-index:10;position:relative}
+.logo{font-size:17px;font-weight:700;color:var(--p);display:flex;align-items:center;gap:7px}
+.logo-icon{width:30px;height:30px;border-radius:9px;background:var(--p);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:16px;height:16px;fill:#fff}
+.top-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.icon-btn:hover{background:var(--pl)}
+.icon-btn svg{width:17px;height:17px;stroke:var(--p);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.profile-btn{width:34px;height:34px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+/* DROPDOWN */
+.dropdown{position:absolute;right:14px;top:56px;background:#fff;border:1.5px solid var(--border);border-radius:14px;overflow:hidden;z-index:200;width:172px;display:none;box-shadow:0 8px 24px rgba(108,63,197,0.14)}
+.dropdown.open{display:block}
+.dditem{padding:12px 15px;font-size:13px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:10px;border-bottom:0.5px solid var(--border)}
+.dditem:last-child{border-bottom:none}
+.dditem:hover{background:var(--pl);color:var(--p)}
+.dditem svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+/* BOTTOM NAV */
+.bottom-nav{height:62px;background:#fff;border-top:1px solid var(--border);display:flex;align-items:center;flex-shrink:0;z-index:10;width:100%}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:4px 0;color:var(--muted);transition:color 0.15s;min-width:0}
+.nav-item.active{color:var(--p)}
+.nav-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.nav-item span{font-size:8.5px;font-weight:600;white-space:nowrap}
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;padding:14px;padding-bottom:10px}
+.scroll::-webkit-scrollbar{width:0}
+/* FORM */
+.field{margin-bottom:13px}
+.field label{font-size:12px;font-weight:600;color:var(--text);margin-bottom:5px;display:block}
+.field input,.field select{width:100%;height:42px;border-radius:11px;border:1.5px solid var(--border);background:#fff;padding:0 13px;font-size:14px;color:var(--text);outline:none}
+.field input:focus,.field select:focus{border-color:var(--p)}
+/* BUTTONS */
+.btn{width:100%;height:46px;border-radius:23px;border:none;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-p{background:var(--p);color:#fff}
+.btn-p:hover{background:var(--pd)}
+.btn-o{background:#fff;color:var(--p);border:1.5px solid var(--p)}
+.btn-o:hover{background:var(--pl)}
+.mt8{margin-top:8px}
+/* CARDS */
+.card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:14px;margin-bottom:12px}
+.purple-card{background:var(--p);border-radius:16px;padding:18px;margin-bottom:12px;color:#fff}
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-g{background:#dcfce7;color:#15803d}
+.badge-p{background:var(--pl);color:var(--pd)}
+.badge-a{background:#fef3c7;color:#92400e}
+/* STEPS */
+.steps-row{display:flex;align-items:center;margin-bottom:18px}
+.sdot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.sdot.done{background:var(--green);color:#fff}
+.sdot.active{background:var(--p);color:#fff}
+.sdot.todo{background:var(--border);color:var(--muted)}
+.sline{flex:1;height:2px}
+.sline.done{background:var(--green)}
+.sline.todo{background:var(--border)}
+/* OTP */
+.otp-row{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.otp-b{width:44px;height:52px;border-radius:11px;border:2px solid var(--border);text-align:center;font-size:22px;font-weight:700;color:var(--p);outline:none;background:#fff}
+.otp-b:focus{border-color:var(--p)}
+/* ID CARD */
+.id-card{background:linear-gradient(135deg,#2d1b69 0%,var(--p) 100%);border-radius:16px;padding:18px;color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
+.id-card::after{content:'';position:absolute;top:-24px;right:-24px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,0.07)}
+.id-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.id-label{font-size:10px;opacity:0.65}
+.id-val{font-size:13px;font-weight:600}
+/* BOT FAB */
+.bot-fab{position:absolute;bottom:70px;right:14px;width:46px;height:46px;border-radius:23px;background:var(--p);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:50;box-shadow:0 4px 14px rgba(108,63,197,0.4)}
+.bot-fab svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* CHAT PANEL */
+.chat-panel{position:absolute;bottom:122px;right:14px;width:255px;background:#fff;border-radius:16px;border:1.5px solid var(--border);display:none;flex-direction:column;z-index:60;overflow:hidden;box-shadow:0 8px 28px rgba(108,63,197,0.18)}
+.chat-panel.open{display:flex}
+.chat-hdr{background:var(--p);color:#fff;padding:10px 13px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.chat-hdr svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chat-msgs{padding:10px;max-height:160px;overflow-y:auto}
+.chat-msgs::-webkit-scrollbar{width:0}
+.bubble{padding:8px 11px;border-radius:12px;font-size:12px;margin-bottom:7px;max-width:90%;line-height:1.4}
+.bubble.bot{background:var(--pl);color:var(--text);border-radius:12px 12px 12px 2px}
+.bubble.user{background:var(--p);color:#fff;margin-left:auto;border-radius:12px 12px 2px 12px}
+.chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border)}
+.chat-in input{flex:1;height:30px;border-radius:15px;border:1px solid var(--border);padding:0 10px;font-size:12px;outline:none;background:#fff;color:var(--text)}
+.chat-in button{width:30px;height:30px;border-radius:50%;background:var(--p);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-in button svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* RECORDS */
+.rec-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:9px;display:flex;align-items:flex-start;gap:10px}
+.rec-icon{width:36px;height:36px;border-radius:10px;background:var(--pl);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rec-icon svg{width:18px;height:18px;stroke:var(--p);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* STATS */
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px;text-align:center}
+.stat .val{font-size:20px;font-weight:700;color:var(--p)}
+.stat .lbl{font-size:10px;color:var(--muted);margin-top:2px}
+/* EMPLOYER */
+.emp-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between}
+.emp-info{display:flex;align-items:center;gap:10px}
+.emp-avatar{width:38px;height:38px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--p);font-size:14px;flex-shrink:0}
+.emp-btn{padding:6px 14px;border-radius:20px;background:var(--pl);color:var(--p);border:1px solid var(--pm);font-size:12px;font-weight:600;cursor:pointer}
+.emp-btn:hover{background:var(--p);color:#fff}
+/* PAYMENT */
+.pay-row{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center}
+.pay-amt{font-size:16px;font-weight:700;color:var(--text)}
+.pay-date{font-size:11px;color:var(--muted)}
+/* FACE UPLOAD */
+.face-upload{border:2px dashed var(--pm);border-radius:16px;padding:28px;text-align:center;cursor:pointer;background:var(--pl);margin-bottom:14px}
+.face-upload:hover{background:#e8dff8}
+.face-upload svg{width:40px;height:40px;stroke:var(--p);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+/* SETTINGS */
+.set-row{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:13px 15px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.set-row:hover{background:var(--pl)}
+.set-left{display:flex;align-items:center;gap:11px}
+.set-icon{width:32px;height:32px;border-radius:9px;background:var(--pl);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.set-icon svg{width:16px;height:16px;stroke:var(--p);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.set-txt{font-size:13px;font-weight:500;color:var(--text)}
+.chevron{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+/* CIBIL */
+.cibil-wrap{position:relative;width:140px;height:82px;margin:0 auto 6px}
+.cibil-wrap svg{width:140px;height:82px}
+.cibil-score-val{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:26px;font-weight:800;color:var(--p)}
+/* LOAN */
+.loan-card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.loan-card:hover{box-shadow:0 4px 16px rgba(108,63,197,0.12)}
+.loan-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.loan-g{background:#dcfce7;color:#15803d}
+.loan-b{background:var(--pl);color:var(--pd)}
+/* AI TIP */
+.ai-tip{background:linear-gradient(135deg,var(--pl) 0%,#e8f4fd 100%);border:1.5px solid var(--pm);border-radius:14px;padding:13px;margin-bottom:10px}
+.ai-tip-hdr{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.ai-tip-hdr svg{width:16px;height:16px;stroke:var(--p);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ai-tip-title{font-size:12px;font-weight:700;color:var(--p)}
+.ai-tip p{font-size:12px;color:var(--text);line-height:1.5;margin:0}
+.sec-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:12px 0 8px}
+
+/* BACKGROUND ANIMATION */
+@keyframes moveBalls {
+  0% { transform: translateY(0) scale(1) translateX(0); }
+  50% { transform: translateY(-30px) scale(1.05) translateX(20px); }
+  100% { transform: translateY(0) scale(1) translateX(0); }
+}
+.bg-ball { position: fixed; border-radius: 50%; opacity: 0.15; z-index: -1; animation: moveBalls 8s infinite ease-in-out; }
+.ball1 { width: 200px; height: 200px; background: var(--p); top: 10%; left: -50px; animation-duration: 10s; }
+.ball2 { width: 300px; height: 300px; background: var(--pm); bottom: -50px; right: -50px; animation-duration: 12s; }
+.ball3 { width: 150px; height: 150px; background: var(--pd); top: 40%; left: 60%; animation-duration: 15s; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="bg-ball ball1"></div>
+<div class="bg-ball ball2"></div>
+<div class="bg-ball ball3"></div>
+<div class="phone" id="phone">
+
+<!-- NAV TEMPLATE (reused as macro below via JS) -->
+
+<!-- ═══ SCREEN: REGISTER ═══ -->
+<div class="screen active" id="s-register">
+  <div class="scroll">
+    <div style="text-align:center;padding:20px 0 18px">
+      <div style="width:54px;height:54px;border-radius:15px;background:var(--p);display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+      <div style="font-size:20px;font-weight:700;color:var(--p)">BlockCred</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">Worker Registration</div>
+    </div>
+    <div class="steps-row">
+      <div class="sdot active" id="rd1">1</div><div class="sline todo" id="rl12"></div>
+      <div class="sdot todo" id="rd2">2</div><div class="sline todo" id="rl23"></div>
+      <div class="sdot todo" id="rd3">3</div><div class="sline todo" id="rl34"></div>
+      <div class="sdot todo" id="rd4">4</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:18px">
+      <span style="font-size:9px;color:var(--p);font-weight:600">Details</span>
+      <span style="font-size:9px;color:var(--muted)">OTP</span>
+      <span style="font-size:9px;color:var(--muted)">Face</span>
+      <span style="font-size:9px;color:var(--muted)">Done</span>
+    </div>
+    <div id="reg-step1">
+      <div class="field"><label>Full Name *</label><input type="text" placeholder="e.g. Dharshini V" id="r-name"/></div>
+      <div class="field"><label>Phone Number *</label><input type="tel" placeholder="+91 99999 00000"/></div>
+      <div class="field"><label>Email (optional)</label><input type="email" placeholder="dharshini@email.com"/></div>
+      <div class="field"><label>Skill / Trade *</label><select><option>-- Select Trade --</option><option>Construction Worker</option><option>Domestic Helper</option><option>Driver</option><option>Electrician</option><option>Plumber</option><option>Farm Worker</option><option>Security Guard</option></select></div>
+      <div class="field"><label>City *</label><input type="text" placeholder="Karur, Tamil Nadu"/></div>
+      <button class="btn btn-p" onclick="regNext1()">Send OTP →</button>
+    </div>
+    <div id="reg-step2" style="display:none">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">OTP sent to your phone</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">Enter the 6-digit code below</div>
+      </div>
+      <div class="otp-row">
+        <input class="otp-b" maxlength="1" type="text"/>
+        <input class="otp-b" maxlength="1" type="text"/>
+        <input class="otp-b" maxlength="1" type="text"/>
+        <input class="otp-b" maxlength="1" type="text"/>
+        <input class="otp-b" maxlength="1" type="text"/>
+        <input class="otp-b" maxlength="1" type="text"/>
+      </div>
+      <div style="background:var(--pl);border-radius:10px;padding:10px;text-align:center;margin-bottom:14px;font-size:12px;color:var(--p)">Demo: use <b>1 2 3 4 5 6</b> to verify</div>
+      <button class="btn btn-p" onclick="regNext2()">Verify OTP ✓</button>
+      <button class="btn btn-o mt8" onclick="regBack1()">← Back</button>
+    </div>
+    <div id="reg-step3" style="display:none">
+      <div style="text-align:center;margin-bottom:14px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">Upload your face photo</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">Used for face verification login</div>
+      </div>
+      <div class="face-upload" id="faceUpload" onclick="startCamera()">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <div style="font-size:13px;font-weight:600;color:var(--p)">Tap to open camera</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">Allow camera access and take a photo</div>
+      </div>
+      
+      <div id="camera-container" style="display:none; text-align:center; margin-bottom:14px;">
+        <video id="camera-video" autoplay playsinline style="width:100%; border-radius:12px; margin-bottom:8px; border:2px solid var(--p); transform: scaleX(-1);"></video>
+        <canvas id="camera-canvas" style="display:none;"></canvas>
+        <div style="display:flex;gap:8px;">
+            <button class="btn btn-p" onclick="captureFace()" style="flex:1;">Capture</button>
+            <button class="btn btn-o" onclick="stopCamera()" style="flex:1;">Cancel</button>
+        </div>
+      </div>
+
+      <div id="face-preview" style="display:none;text-align:center;margin-bottom:14px">
+        <img id="face-preview-img" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--p);margin:0 auto 8px;display:block;" />
+        <span class="badge badge-g">Face captured ✓</span>
+        <div style="margin-top:8px;"><button style="background:none;border:none;color:var(--p);font-size:12px;cursor:pointer;font-weight:600;" onclick="retakeFace()">Retake</button></div>
+      </div>
+      <button class="btn btn-p" onclick="regNext3()">Create Worker ID →</button>
+      <button class="btn btn-o mt8" onclick="regBack2()">← Back</button>
+    </div>
+    <div id="reg-step4" style="display:none">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="width:60px;height:60px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div style="font-size:16px;font-weight:700;color:var(--text)">Registration Complete!</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">Your Worker ID has been generated</div>
+      </div>
+      <div class="id-card">
+        <div style="font-size:10px;opacity:0.65;font-weight:600;letter-spacing:1px">BLOCKCRED WORKER ID</div>
+        <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;margin:10px 0 6px;border:2px solid rgba(255,255,255,0.3)">👤</div>
+        <div style="font-size:16px;font-weight:700" id="id-name-display">Name</div>
+        <div style="font-size:10px;opacity:0.7;font-family:monospace;letter-spacing:1px;margin-top:2px" id="id-num-display">WID-2024-KR-7842</div>
+        <div class="id-row">
+          <div><div class="id-label">Trade</div><div class="id-val" style="font-size:12px">Domestic Helper</div></div>
+          <div><div class="id-label">Verified</div><div class="id-val" style="font-size:12px">✓ OTP + Face</div></div>
+        </div>
+      </div>
+      <button class="btn btn-p" onclick="show('s-login')">Go to Login →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: LOGIN ═══ -->
+<div class="screen" id="s-login">
+  <div class="scroll">
+    <div style="text-align:center;padding:24px 0 20px">
+      <div style="width:54px;height:54px;border-radius:15px;background:var(--p);display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+      <div style="font-size:22px;font-weight:700;color:var(--p)">BlockCred</div>
+      <div style="font-size:12px;color:var(--muted)">Worker Login</div>
+    </div>
+    <div class="card">
+      <div class="field"><label>Worker ID / Phone</label><input type="text" id="l-wid" placeholder="WID-2024-KR-7842"/></div>
+      <div class="field"><label>Password</label><input type="password" id="l-pwd" placeholder="••••••••"/></div>
+      <button class="btn btn-p" onclick="doLogin()" style="margin-top:4px" id="login-btn">Login →</button>
+    </div>
+    <div style="text-align:center;margin:6px 0 14px;font-size:13px;color:var(--muted)">— or —</div>
+    <div class="card" style="text-align:center;cursor:pointer" onclick="startLoginCamera()">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <div style="font-size:13px;font-weight:600;color:var(--p);margin-top:6px">Login with Face ID</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Tap to verify with your face photo</div>
+    </div>
+    <div id="login-camera-container" style="display:none; text-align:center; margin-bottom:14px; background:var(--card); border-radius:12px; padding:10px; border:1px solid var(--border);">
+        <video id="login-camera-video" autoplay playsinline style="width:100%; border-radius:8px; margin-bottom:8px; border:2px solid var(--p); transform: scaleX(-1);"></video>
+        <div style="display:flex;gap:8px;">
+            <button class="btn btn-p" onclick="doFaceLogin()" style="flex:1;">Scan & Login</button>
+            <button class="btn btn-o" onclick="stopLoginCamera()" style="flex:1;">Cancel</button>
+        </div>
+    </div>
+    
+    <div style="text-align:center;margin:14px 0;font-size:13px;color:var(--muted)">— OAuth —</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+        <button onclick="window.location.href='http://localhost:8080/oauth2/authorization/google'" style="flex:1;height:44px;border-radius:12px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:13px;cursor:pointer;">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+            Google
+        </button>
+        
+    </div>
+
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--muted)">
+      New worker? <button style="background:none;border:none;color:var(--p);font-weight:600;cursor:pointer;font-size:13px" onclick="show('s-register')">Register here</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: HOME ═══ -->
+<div class="screen" id="s-home">
+  <div class="topbar">
+    <div class="logo"><div class="logo-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>BlockCred</div>
+    <div class="top-right">
+      <div class="icon-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div class="profile-btn" onclick="dd('home')">DV</div>
+    </div>
+    <div class="dropdown" id="dd-home">
+      <div class="dditem" onclick="goPage('edit')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="dditem" onclick="goPage('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="dditem" onclick="goPage('about')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>About</div>
+      <div class="dditem" style="color:#ef4444" onclick="show('s-login')"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="card" style="background:var(--pl);border-color:var(--pm)"><div style="font-size:15px;font-weight:700;color:var(--p)">Good Morning, Dharshini! ✨</div><div style="font-size:12px;color:var(--pd);margin-top:2px">Your worker identity is active and verified.</div></div>
+    <div class="id-card">
+      <div style="font-size:10px;opacity:0.65;font-weight:600;letter-spacing:1px">BLOCKCRED WORKER ID</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+        <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid rgba(255,255,255,0.3)">👤</div>
+        <div><div style="font-size:16px;font-weight:700">Dharshini V</div><div style="font-size:10px;opacity:0.7;font-family:monospace;letter-spacing:1px">WID-2024-KR-7842</div></div>
+      </div>
+      <div class="id-row">
+        <div><div class="id-label">Trade</div><div class="id-val" style="font-size:12px">Domestic Helper</div></div>
+        <div><div class="id-label">Rating</div><div class="id-val" style="font-size:12px">4.8 ⭐</div></div>
+        <div><div class="id-label">Status</div><div class="id-val" style="font-size:12px;color:#a3e635">Active ✓</div></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="val">12</div><div class="lbl">Total Jobs</div></div>
+      <div class="stat"><div class="val">4.8</div><div class="lbl">Rating</div></div>
+      <div class="stat"><div class="val">₹18k</div><div class="lbl">Earned</div></div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--p)">
+      <div style="font-size:12px;font-weight:700;color:var(--p);margin-bottom:6px">🏦 Bank Account Linked</div>
+      <div style="font-size:13px;color:var(--text)">SBI ••••6743</div>
+      <div style="font-size:11px;color:var(--muted)">IFSC: SBIN0007284 · UPI: dharshini@sbi</div>
+    </div>
+  </div>
+  <div class="bottom-nav" id="nav-home"></div>
+  <div class="bot-fab" onclick="toggleChat('home')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+  <div class="chat-panel" id="cp-home">
+    <div class="chat-hdr"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>BlockCred Bot</div>
+    <div class="chat-msgs" id="cm-home"><div class="bubble bot">Hi Dharshini! How can I help you today?</div><div class="bubble bot">Try: "Show my records" or "Check payment"</div></div>
+    <div class="chat-in"><input type="text" placeholder="Ask me anything..." id="ci-home" onkeydown="if(event.key==='Enter')sendChat('home')"/><button onclick="sendChat('home')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: RECORDS ═══ -->
+<div class="screen" id="s-records">
+  <div class="topbar">
+    <div style="font-size:16px;font-weight:700;color:var(--text)">Work Records</div>
+    <div class="top-right">
+      <div class="icon-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div class="profile-btn" onclick="dd('records')">DV</div>
+    </div>
+    <div class="dropdown" id="dd-records">
+      <div class="dditem" onclick="goPage('edit')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="dditem" onclick="goPage('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="dditem" onclick="goPage('about')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>About</div>
+      <div class="dditem" style="color:#ef4444" onclick="show('s-login')"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="stats">
+      <div class="stat"><div class="val">12</div><div class="lbl">Total</div></div>
+      <div class="stat"><div class="val">10</div><div class="lbl">Verified</div></div>
+      <div class="stat"><div class="val">2</div><div class="lbl">Pending</div></div>
+    </div>
+    <div class="rec-row"><div class="rec-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600;color:var(--text)">Housekeeping</div><span class="badge badge-g">Verified ✓</span></div><div style="font-size:11px;color:var(--muted);margin-top:2px">Sri Residency, Karur</div><div style="font-size:11px;color:var(--muted)">Jan 2024 – Mar 2024 · 3 months</div><div style="font-size:10px;color:var(--pm);margin-top:3px;font-family:monospace">0x5a3c...f7e2</div></div></div>
+    <div class="rec-row"><div class="rec-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600;color:var(--text)">Cooking & Cleaning</div><span class="badge badge-g">Verified ✓</span></div><div style="font-size:11px;color:var(--muted);margin-top:2px">Mehta Family, Trichy</div><div style="font-size:11px;color:var(--muted)">Oct 2023 – Dec 2023 · 3 months</div><div style="font-size:10px;color:var(--pm);margin-top:3px;font-family:monospace">0x8f2e...a1c4</div></div></div>
+    <div class="rec-row"><div class="rec-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600;color:var(--text)">Child Care</div><span class="badge badge-a">Pending</span></div><div style="font-size:11px;color:var(--muted);margin-top:2px">Sharma Family, Erode</div><div style="font-size:11px;color:var(--muted)">Apr 2024 – Present</div><div style="font-size:10px;color:var(--muted);margin-top:3px">Awaiting employer sign-off</div></div></div>
+  </div>
+  <div class="bottom-nav" id="nav-records"></div>
+  <div class="bot-fab" onclick="toggleChat('records')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+  <div class="chat-panel" id="cp-records">
+    <div class="chat-hdr"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>BlockCred Bot</div>
+    <div class="chat-msgs" id="cm-records"><div class="bubble bot">You have 10 verified records and 2 pending.</div></div>
+    <div class="chat-in"><input type="text" placeholder="Ask me anything..." id="ci-records" onkeydown="if(event.key==='Enter')sendChat('records')"/><button onclick="sendChat('records')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: QR PASSPORT ═══ -->
+<div class="screen" id="s-qr">
+  <div class="topbar">
+    <div style="font-size:16px;font-weight:700;color:var(--text)">QR Passport</div>
+    <div class="top-right">
+      <div class="icon-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div class="profile-btn" onclick="dd('qr')">DV</div>
+    </div>
+    <div class="dropdown" id="dd-qr">
+      <div class="dditem" onclick="goPage('edit')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="dditem" onclick="goPage('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="dditem" style="color:#ef4444" onclick="show('s-login')"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div style="background:var(--pl);border:1px solid var(--pm);border-radius:14px;padding:11px;margin-bottom:14px;font-size:12px;color:var(--pd);text-align:center">🏦 Show this QR at any bank — they scan and get your full verified work profile instantly</div>
+    <div style="background:linear-gradient(135deg,#1a0a3a 0%,#3b1fa0 100%);border-radius:18px;padding:20px;margin-bottom:14px;color:#fff;text-align:center;position:relative;overflow:hidden">
+      <div style="position:absolute;top:-30px;left:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.05)"></div>
+      <div style="font-size:11px;opacity:0.75;letter-spacing:1.5px;font-weight:600;text-transform:uppercase">BlockCred · Worker QR Passport</div>
+      <div style="font-size:15px;font-weight:700;margin:6px 0 2px">Dharshini V</div>
+      <div style="font-size:11px;opacity:0.6;font-family:monospace;letter-spacing:1px">WID-2024-KR-7842</div>
+      <div style="background:#fff;border-radius:14px;padding:12px;display:inline-block;margin:14px 0 10px">
+        <div id="qrcode-container" style="width:144px; height:144px; display:flex; align-items:center; justify-content:center; background:#fff;"></div>
+      </div>
+      <div style="font-size:11px;opacity:0.7;margin-bottom:10px">Valid · Blockchain Verified · Tamper-proof</div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:20px;padding:7px 14px;font-size:11px;font-weight:600;cursor:pointer" onclick="shareQR()">📤 Share Profile</button>
+      </div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--p)">
+      <div style="font-size:13px;font-weight:700;color:var(--p);margin-bottom:10px">🏦 What banks see when they scan</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:22px;height:22px;min-width:22px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span><div><b style="color:var(--text)">Personal Identity</b><br><span style="color:var(--muted)">Dharshini V · WID-2024-KR-7842 · Domestic Helper</span></div></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:22px;height:22px;min-width:22px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span><div><b style="color:var(--text)">Work History</b><br><span style="color:var(--muted)">12 jobs · 10 blockchain-verified · Since 2022</span></div></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:22px;height:22px;min-width:22px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span><div><b style="color:var(--text)">Earnings Record</b><br><span style="color:var(--muted)">Total ₹18,400 · Avg ₹6,133/job · Rating 4.8★</span></div></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:22px;height:22px;min-width:22px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span><div><b style="color:var(--text)">Bank Account</b><br><span style="color:var(--muted)">SBI ••••6743 · IFSC: SBIN0007284 · UPI: dharshini@sbi</span></div></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px"><span style="width:22px;height:22px;min-width:22px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">✓</span><div><b style="color:var(--text)">CIBIL Score</b><br><span style="color:var(--muted)">712 · Good · Updated Apr 2024</span></div></div>
+      </div>
+    </div>
+    <div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:12px;padding:11px;font-size:11px;color:#92400e;margin-bottom:10px">⚠️ Only share your QR when you choose to. Your data is encrypted and you control who sees it.</div>
+  </div>
+  <div class="bottom-nav" id="nav-qr"></div>
+</div>
+
+<!-- ═══ SCREEN: PAYMENTS ═══ -->
+<div class="screen" id="s-payments">
+  <div class="topbar">
+    <div style="font-size:16px;font-weight:700;color:var(--text)">Payments</div>
+    <div class="top-right">
+      <div class="icon-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div class="profile-btn" onclick="dd('payments')">DV</div>
+    </div>
+    <div class="dropdown" id="dd-payments">
+      <div class="dditem" onclick="goPage('edit')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="dditem" onclick="goPage('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="dditem" onclick="goPage('about')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>About</div>
+      <div class="dditem" style="color:#ef4444" onclick="show('s-login')"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="purple-card"><div style="font-size:12px;opacity:0.8">Total Earnings</div><div style="font-size:28px;font-weight:700;margin:4px 0">₹18,400</div><div style="font-size:11px;opacity:0.7">Across 12 verified jobs</div></div>
+    <div class="sec-label">Recent Payments</div>
+    <div class="pay-row"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Sri Residency</div><div class="pay-date">Housekeeping · Mar 2024</div></div><div style="text-align:right"><div class="pay-amt">₹6,000</div><span class="badge badge-g">Paid</span></div></div>
+    <div class="pay-row"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Mehta Family</div><div class="pay-date">Cooking · Dec 2023</div></div><div style="text-align:right"><div class="pay-amt">₹7,200</div><span class="badge badge-g">Paid</span></div></div>
+    <div class="pay-row"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Sharma Family</div><div class="pay-date">Child Care · Apr 2024</div></div><div style="text-align:right"><div class="pay-amt">₹5,200</div><span class="badge badge-a">Pending</span></div></div>
+    <div class="card" style="border-left:3px solid var(--p)"><div style="font-size:12px;font-weight:600;color:var(--p)">Bank Linked</div><div style="font-size:13px;color:var(--text);margin-top:3px">SBI ••••6743</div><div style="font-size:11px;color:var(--muted)">UPI: dharshini@sbi</div></div>
+  </div>
+  <div class="bottom-nav" id="nav-payments"></div>
+  <div class="bot-fab" onclick="toggleChat('payments')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+  <div class="chat-panel" id="cp-payments">
+    <div class="chat-hdr"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>BlockCred Bot</div>
+    <div class="chat-msgs" id="cm-payments"><div class="bubble bot">Your total earnings are ₹18,400. Ask me anything about payments!</div></div>
+    <div class="chat-in"><input type="text" placeholder="Ask me anything..." id="ci-payments" onkeydown="if(event.key==='Enter')sendChat('payments')"/><button onclick="sendChat('payments')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: LOANS ═══ -->
+<div class="screen" id="s-loans">
+  <div class="topbar">
+    <div style="font-size:16px;font-weight:700;color:var(--text)">Loans & Finance</div>
+    <div class="top-right">
+      <div class="icon-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div class="profile-btn" onclick="dd('loans')">DV</div>
+    </div>
+    <div class="dropdown" id="dd-loans">
+      <div class="dditem" onclick="goPage('edit')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="dditem" onclick="goPage('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="dditem" style="color:#ef4444" onclick="show('s-login')"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="card" style="text-align:center;padding:16px 14px 12px">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Your CIBIL Score</div>
+      <div class="cibil-wrap">
+        <svg viewBox="0 0 140 82" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 15 75 A 55 55 0 0 1 125 75" fill="none" stroke="#e5dff5" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 15 75 A 55 55 0 0 1 43 28" fill="none" stroke="#ef4444" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 43 28 A 55 55 0 0 1 70 20" fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 70 20 A 55 55 0 0 1 97 28" fill="none" stroke="#eab308" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 97 28 A 55 55 0 0 1 112 52" fill="none" stroke="#22c55e" stroke-width="10" stroke-linecap="round"/>
+          <line x1="70" y1="75" x2="105" y2="36" stroke="#2d1b69" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="70" cy="75" r="5" fill="#2d1b69"/>
+        </svg>
+        <div class="cibil-score-val">712</div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:10px">Good Score · Updated Apr 2024</div>
+      <div style="display:flex;justify-content:space-around;font-size:9px">
+        <span style="color:#ef4444">● Poor<br>300–549</span>
+        <span style="color:#f97316">● Fair<br>550–649</span>
+        <span style="color:#eab308">● Good<br>650–749</span>
+        <span style="color:#22c55e">● Excellent<br>750–900</span>
+      </div>
+    </div>
+    <div class="card" style="padding:12px 14px">
+      <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">Score Factors</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--muted)">Payment History</span><div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:5px;border-radius:3px;background:#e5dff5"><div style="width:85%;height:100%;border-radius:3px;background:#22c55e"></div></div><span style="font-size:10px;color:#22c55e;font-weight:600">Good</span></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--muted)">Work Continuity</span><div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:5px;border-radius:3px;background:#e5dff5"><div style="width:75%;height:100%;border-radius:3px;background:#22c55e"></div></div><span style="font-size:10px;color:#22c55e;font-weight:600">Good</span></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--muted)">Credit Utilisation</span><div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:5px;border-radius:3px;background:#e5dff5"><div style="width:40%;height:100%;border-radius:3px;background:#eab308"></div></div><span style="font-size:10px;color:#eab308;font-weight:600">Average</span></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--muted)">Verified Employment</span><div style="display:flex;align-items:center;gap:6px"><div style="width:60px;height:5px;border-radius:3px;background:#e5dff5"><div style="width:90%;height:100%;border-radius:3px;background:#22c55e"></div></div><span style="font-size:10px;color:#22c55e;font-weight:600">Excellent</span></div></div>
+      </div>
+    </div>
+    <div class="sec-label">Eligible Loans</div>
+    <div class="loan-card" onclick="alert('Redirecting to SBI Saral Personal Loan...')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div><div style="font-size:13px;font-weight:700;color:var(--text)">SBI Saral Personal Loan</div><div style="font-size:11px;color:var(--muted);margin-top:2px">State Bank of India</div></div><span class="loan-badge loan-g">✓ Eligible</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+        <div style="text-align:center;background:var(--pl);border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:var(--p)">₹50k</div><div style="font-size:9px;color:var(--muted)">Max Amount</div></div>
+        <div style="text-align:center;background:var(--pl);border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:var(--p)">11.5%</div><div style="font-size:9px;color:var(--muted)">Interest p.a.</div></div>
+        <div style="text-align:center;background:var(--pl);border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:var(--p)">24mo</div><div style="font-size:9px;color:var(--muted)">Tenure</div></div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">📋 Uses your BlockCred QR for instant verification</div>
+    </div>
+    <div class="loan-card" onclick="alert('Redirecting to PM SVANidhi Scheme...')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div><div style="font-size:13px;font-weight:700;color:var(--text)">PM SVANidhi Micro Loan</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Government Scheme</div></div><span class="loan-badge loan-g">✓ Eligible</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+        <div style="text-align:center;background:#dcfce7;border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:#15803d">₹20k</div><div style="font-size:9px;color:var(--muted)">Max Amount</div></div>
+        <div style="text-align:center;background:#dcfce7;border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:#15803d">7%</div><div style="font-size:9px;color:var(--muted)">Interest p.a.</div></div>
+        <div style="text-align:center;background:#dcfce7;border-radius:8px;padding:7px"><div style="font-size:13px;font-weight:700;color:#15803d">12mo</div><div style="font-size:9px;color:var(--muted)">Tenure</div></div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">🏛️ Special subsidy for informal workers</div>
+    </div>
+    <div class="loan-card" style="opacity:0.6;cursor:default">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div><div style="font-size:13px;font-weight:700;color:var(--text)">Canara Vikas Gold Loan</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Canara Bank</div></div><span class="loan-badge loan-b">Need: 730</span></div>
+      <div style="font-size:11px;color:var(--muted)">Improve your score by 18 points to unlock this loan.</div>
+    </div>
+    <div class="sec-label">🤖 AI Financial Advisor</div>
+    <div class="ai-tip"><div class="ai-tip-hdr"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><div class="ai-tip-title">Stock Investment Tip</div></div><p>Based on your ₹18,400 earnings, consider investing <b>₹1,000–₹2,000/month</b> in a <b>Nifty 50 Index Fund SIP</b>. Low risk, no expertise needed — can grow to <b>₹1.8 lakh in 5 years</b> at ~12% returns.</p></div>
+    <div class="ai-tip" style="background:linear-gradient(135deg,#fef9c3,#fef3c7);border-color:#fbbf24"><div class="ai-tip-hdr"><svg viewBox="0 0 24 24" stroke="#d97706"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><div class="ai-tip-title" style="color:#92400e">Smart Savings Plan</div></div><p style="color:#78350f">Try the <b>50-30-20 Rule</b>: 50% needs, 30% wants, save 20% (<b>~₹3,680/mo</b>). Open a <b>Post Office RD</b> — zero risk, 6.7% interest, starts at just ₹100/month.</p></div>
+    <div class="ai-tip" style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#6ee7b7"><div class="ai-tip-hdr"><svg viewBox="0 0 24 24" stroke="#059669"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><div class="ai-tip-title" style="color:#065f46">Boost Your CIBIL Score</div></div><p style="color:#064e3b">Get Sharma Family to verify your blockchain record. Each verified record improves your credit trust score — could push CIBIL from <b>712 → 730+</b> in 3 months.</p></div>
+  </div>
+  <div class="bottom-nav" id="nav-loans"></div>
+  <div class="bot-fab" onclick="toggleChat('loans')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+  <div class="chat-panel" id="cp-loans">
+    <div class="chat-hdr"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>BlockCred Bot</div>
+    <div class="chat-msgs" id="cm-loans"><div class="bubble bot">Ask me about loan eligibility, CIBIL score, or investment tips!</div></div>
+    <div class="chat-in"><input type="text" placeholder="Ask me anything..." id="ci-loans" onkeydown="if(event.key==='Enter')sendChat('loans')"/><button onclick="sendChat('loans')"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: EDIT PROFILE ═══ -->
+<div class="screen" id="s-edit">
+  <div class="topbar">
+    <button onclick="goBack()" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--p);font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back</button>
+    <div style="font-size:15px;font-weight:700;color:var(--text)">Edit Profile</div>
+    <div style="width:50px"></div>
+  </div>
+  <div class="scroll">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="width:72px;height:72px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 8px;border:3px solid var(--pl)">👤</div>
+      <button style="background:none;border:none;color:var(--p);font-size:13px;font-weight:600;cursor:pointer">Change Photo</button>
+    </div>
+    <div class="field"><label>Full Name</label><input type="text" value="Dharshini V"/></div>
+    <div class="field"><label>Phone</label><input type="tel" value="+91 94426 86463"/></div>
+    <div class="field"><label>Email</label><input type="email" value="dharshini@email.com"/></div>
+    <div class="field"><label>Trade / Skill</label><select><option selected>Domestic Helper</option><option>Construction Worker</option><option>Driver</option><option>Electrician</option></select></div>
+    <div class="field"><label>City</label><input type="text" value="Karur, Tamil Nadu"/></div>
+    <div class="field"><label>Language</label><select><option>Tamil</option><option selected>English</option><option>Hindi</option></select></div>
+    <div class="sec-label">Bank Account Details</div>
+    <div class="field"><label>Bank Name</label><select><option selected>State Bank of India</option><option>Canara Bank</option><option>Bank of Baroda</option><option>Indian Bank</option><option>HDFC Bank</option><option>ICICI Bank</option></select></div>
+    <div class="field"><label>Account Number</label><input type="text" value="32145786743"/></div>
+    <div class="field"><label>IFSC Code</label><input type="text" value="SBIN0007284"/></div>
+    <div class="field"><label>Account Holder Name</label><input type="text" value="Dharshini V"/></div>
+    <div class="field"><label>UPI ID</label><input type="text" value="dharshini@sbi"/></div>
+    <div style="background:var(--pl);border-radius:10px;padding:10px;margin-bottom:14px;font-size:11px;color:var(--pd)">🔒 Bank details are encrypted and only shared via your QR Passport when you choose to.</div>
+    <button class="btn btn-p" onclick="alert('Profile saved!');goBack()">Save Changes</button>
+    <button class="btn btn-o mt8" onclick="goBack()">Cancel</button>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: SETTINGS ═══ -->
+<div class="screen" id="s-settings">
+  <div class="topbar">
+    <button onclick="goBack()" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--p);font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back</button>
+    <div style="font-size:15px;font-weight:700;color:var(--text)">Settings</div>
+    <div style="width:50px"></div>
+  </div>
+  <div class="scroll">
+    <div class="sec-label" style="margin-top:4px">Account</div>
+    <div class="set-row" onclick="goPage('edit')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="set-txt">Personal Information</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="set-row" onclick="alert('Change Password')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="set-txt">Change Password</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="set-row" onclick="alert('Face ID Settings')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div><div class="set-txt">Face ID Settings</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="sec-label">Preferences</div>
+    <div class="set-row" onclick="toggleTheme()"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg></div><div class="set-txt">Toggle Dark/Light Theme</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="set-row" onclick="alert('Language Settings')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="set-txt">Language</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="set-row" onclick="alert('Notification Settings')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="set-txt">Notifications</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="sec-label">Privacy</div>
+    <div class="set-row" onclick="alert('Data Sharing Settings')"><div class="set-left"><div class="set-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="set-txt">Data Sharing</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    <div class="set-row" onclick="show('s-login')"><div class="set-left"><div class="set-icon" style="background:#fef2f2"><svg viewBox="0 0 24 24" stroke="#ef4444"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div><div class="set-txt" style="color:#ef4444">Logout</div></div><svg class="chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: ABOUT ═══ -->
+<div class="screen" id="s-about">
+  <div class="topbar">
+    <button onclick="goBack()" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--p);font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back</button>
+    <div style="font-size:15px;font-weight:700;color:var(--text)">About</div>
+    <div style="width:50px"></div>
+  </div>
+  <div class="scroll">
+    <div style="text-align:center;padding:20px 0 16px"><div style="width:64px;height:64px;border-radius:18px;background:var(--p);display:flex;align-items:center;justify-content:center;margin:0 auto 10px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div style="font-size:20px;font-weight:700;color:var(--p)">BlockCred</div><div style="font-size:12px;color:var(--muted)">Version 1.0.0 · OFFGRID Hackathon</div></div>
+    <div class="card"><div style="font-size:13px;line-height:1.6;color:var(--text)">BlockCred is a blockchain-based verifiable digital identity platform for India's informal and gig workers. Built by Team MetaAnchors, V.S.B Engineering College, Karur.</div></div>
+    <div class="card"><div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px">Team MetaAnchors</div><div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)"><div>Dharshini V</div><div>Dhatchayani K</div><div>Logitha P</div><div>Nivethitha S</div><div>Vinusha V</div></div></div>
+    <div class="card"><div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px">Built With</div><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="badge badge-p">Polygon</span><span class="badge badge-p">React Native</span><span class="badge badge-p">IPFS</span><span class="badge badge-p">W3C DID</span><span class="badge badge-p">Zero-Knowledge Proofs</span></div></div>
+  </div>
+</div>
+
+</div><!-- /phone -->
+
+<script>
+// ─── STATE ───────────────────────────────────────────
+let prevScreen = 's-login';
+const chatOpen = {};
+
+// ─── NAV TABS config ─────────────────────────────────
+const TABS = [
+  { id:'home',     label:'Home',     svg:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
+  { id:'records',  label:'Records',  svg:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' },
+  { id:'qr',       label:'QR',       svg:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/>' },
+  { id:'payments', label:'Payments', svg:'<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+  { id:'loans',    label:'Loans',    svg:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+];
+
+// Build nav for each tab screen
+TABS.forEach(tab => {
+  const navEl = document.getElementById('nav-' + tab.id);
+  if (!navEl) return;
+  navEl.innerHTML = TABS.map(t =>
+    `<div class="nav-item${t.id===tab.id?' active':''}" onclick="switchTab('${t.id}')">
+      <svg viewBox="0 0 24 24">${t.svg}</svg>
+      <span>${t.label}</span>
+    </div>`
+  ).join('');
+});
+
+// ─── NAVIGATION ──────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  // close all dropdowns and chats
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.chat-panel').forEach(c => c.classList.remove('open'));
+  Object.keys(chatOpen).forEach(k => chatOpen[k] = false);
+}
+
+function goPage(p) {
+  prevScreen = document.querySelector('.screen.active')?.id || 's-home';
+  show('s-' + p);
+}
+
+function goBack() { show(prevScreen); }
+
+function switchTab(t) { show('s-' + t); }
+
+// ─── DROPDOWNS ───────────────────────────────────────
+function dd(screenId) {
+  const el = document.getElementById('dd-' + screenId);
+  if (!el) return;
+  const wasOpen = el.classList.contains('open');
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  if (!wasOpen) el.classList.add('open');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.profile-btn') && !e.target.closest('.dropdown'))
+    document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+});
+
+// ─── THEME ───────────────────────────────────────────
+let isDark = false;
+function toggleTheme() {
+  isDark = !isDark;
+  const r = document.documentElement;
+  if (isDark) {
+    r.style.setProperty('--bg','#1a1228');
+    r.style.setProperty('--card','#251a3a');
+    r.style.setProperty('--text','#f0eafa');
+    r.style.setProperty('--muted','#a090c0');
+    r.style.setProperty('--border','#3a2a5a');
+  } else {
+    r.style.setProperty('--bg','#f7f5ff');
+    r.style.setProperty('--card','#fff');
+    r.style.setProperty('--text','#1a1228');
+    r.style.setProperty('--muted','#7a7090');
+    r.style.setProperty('--border','#e5dff5');
+  }
+}
+
+// ─── CHAT BOT ────────────────────────────────────────
+function toggleChat(screenId) {
+  const panel = document.getElementById('cp-' + screenId);
+  if (!panel) return;
+  chatOpen[screenId] = !chatOpen[screenId];
+  panel.classList.toggle('open', chatOpen[screenId]);
+}
+
+function sendChat(screenId) {
+  const input = document.getElementById('ci-' + screenId);
+  const msgs  = document.getElementById('cm-' + screenId);
+  if (!input || !msgs || !input.value.trim()) return;
+  const q = input.value.trim();
+  const userBubble = document.createElement('div');
+  userBubble.className = 'bubble user';
+  userBubble.textContent = q;
+  msgs.appendChild(userBubble);
+  input.value = '';
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(() => {
+    const botBubble = document.createElement('div');
+    botBubble.className = 'bubble bot';
+    const ql = q.toLowerCase();
+    if (ql.includes('record') || ql.includes('work'))
+      botBubble.textContent = 'You have 12 total work records, 10 verified on blockchain.';
+    else if (ql.includes('pay') || ql.includes('earn') || ql.includes('money'))
+      botBubble.textContent = 'Your total earnings are ₹18,400 across 12 jobs.';
+    else if (ql.includes('loan') || ql.includes('borrow'))
+      botBubble.textContent = 'You are eligible for SBI Saral Loan (₹50k) and PM SVANidhi (₹20k). Check the Loans tab!';
+    else if (ql.includes('cibil') || ql.includes('score'))
+      botBubble.textContent = 'Your CIBIL score is 712 (Good). Get more records verified to improve it!';
+    else if (ql.includes('qr') || ql.includes('bank'))
+      botBubble.textContent = 'Show your QR Passport at any bank — they get your full verified work profile instantly.';
+    else if (ql.includes('invest') || ql.includes('stock') || ql.includes('save'))
+      botBubble.textContent = 'Consider a Nifty 50 SIP at ₹1,000-₹2,000/month. Also try Post Office RD — zero risk, 6.7% interest!';
+    else if (ql.includes('employer'))
+      botBubble.textContent = 'You have 3 verified employers. Access them via the profile menu → Employers.';
+    else
+      botBubble.textContent = 'I\'m here to help! Ask about records, payments, loans, CIBIL score, or investments.';
+    msgs.appendChild(botBubble);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 600);
+}
+
+// ─── REGISTRATION ────────────────────────────────────
+function regNext1() {
+  const name = document.getElementById('r-name').value || 'Worker';
+  document.getElementById('id-name-display').textContent = name;
+  document.getElementById('reg-step1').style.display = 'none';
+  document.getElementById('reg-step2').style.display = 'block';
+  document.getElementById('rd1').className = 'sdot done'; document.getElementById('rd1').textContent = '✓';
+  document.getElementById('rl12').className = 'sline done';
+  document.getElementById('rd2').className = 'sdot active';
+}
+function regBack1() {
+  document.getElementById('reg-step2').style.display = 'none';
+  document.getElementById('reg-step1').style.display = 'block';
+  document.getElementById('rd1').className = 'sdot active'; document.getElementById('rd1').textContent = '1';
+  document.getElementById('rl12').className = 'sline todo';
+  document.getElementById('rd2').className = 'sdot todo';
+}
+function regNext2() {
+  document.getElementById('reg-step2').style.display = 'none';
+  document.getElementById('reg-step3').style.display = 'block';
+  document.getElementById('rd2').className = 'sdot done'; document.getElementById('rd2').textContent = '✓';
+  document.getElementById('rl23').className = 'sline done';
+  document.getElementById('rd3').className = 'sdot active';
+}
+function regBack2() {
+  document.getElementById('reg-step3').style.display = 'none';
+  document.getElementById('reg-step2').style.display = 'block';
+  document.getElementById('rd2').className = 'sdot active'; document.getElementById('rd2').textContent = '2';
+  document.getElementById('rl23').className = 'sline todo';
+  document.getElementById('rd3').className = 'sdot todo';
+}
+// Camera & Face Variables
+let currentStream = null;
+let profileFaceBase64 = null;
+
+async function startCamera() {
+  document.getElementById('faceUpload').style.display = 'none';
+  const camContainer = document.getElementById('camera-container');
+  camContainer.style.display = 'block';
+  try {
+    currentStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    document.getElementById('camera-video').srcObject = currentStream;
+  } catch(e) {
+    alert('Camera access denied or unavilable: ' + e.message);
+    stopCamera();
+  }
+}
+function stopCamera() {
+  if(currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+  document.getElementById('camera-container').style.display = 'none';
+  document.getElementById('faceUpload').style.display = 'block';
+}
+function captureFace() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  profileFaceBase64 = canvas.toDataURL('image/jpeg', 0.8);
+  if(currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+  
+  document.getElementById('camera-container').style.display = 'none';
+  document.getElementById('face-preview').style.display = 'block';
+  document.getElementById('face-preview-img').src = profileFaceBase64;
+}
+function retakeFace() {
+  document.getElementById('face-preview').style.display = 'none';
+  profileFaceBase64 = null;
+  startCamera();
+}
+
+// Login Camera
+async function startLoginCamera() {
+    const camContainer = document.getElementById('login-camera-container');
+    camContainer.style.display = 'block';
+    try {
+        currentStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        document.getElementById('login-camera-video').srcObject = currentStream;
+    } catch(e) {
+        alert('Camera error: ' + e.message);
+        stopLoginCamera();
+    }
+}
+function stopLoginCamera() {
+    if(currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+    document.getElementById('login-camera-container').style.display = 'none';
+}
+async function doFaceLogin() {
+    const video = document.getElementById('login-camera-video');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const loginFaceBase64 = canvas.toDataURL('image/jpeg', 0.8);
+    stopLoginCamera();
+    // TODO: Send to backend /api/auth/login-face
+    doLogin() // mock login
+}
+
+let API_BASE = 'http://localhost:8080/api';
+let AUTH_TOKEN = null;
+
+async function doLogin() {
+    // mock auth
+    AUTH_TOKEN = "MOCK_TOKEN";
+    generateQR();
+    show('s-home');
+}
+
+function generateQR() {
+    const qrContainer = document.getElementById('qrcode-container');
+    qrContainer.innerHTML = '';
+    // Use the global QRCode from qrcode.min.js
+    new QRCode("qrcode-container", {
+        text: "https://blockcred.app/verify/WID-2024-KR-7842",
+        width: 144,
+        height: 144,
+        colorDark : "#2d1b69",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.H
+    });
+}
+
+function shareQR() {
+    const shareData = {
+        title: 'BlockCred Verified Profile',
+        text: 'Check out my verified BlockCred Work Profile!',
+        url: 'https://blockcred.app/verify/WID-2024-KR-7842'
+    };
+    if (navigator.share) {
+        navigator.share(shareData).catch(console.error);
+    } else {
+        alert('Sharing is not supported on this browser. Profile Link copied to clipboard!');
+    }
+}
+
+async function regNext3() {
+  // Mock sending data to backend
+  // await fetch(API_BASE + '/auth/register', { ... })
+  
+  const id = 'WID-2024-KR-' + Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('id-num-display').textContent = id;
+  document.getElementById('reg-step3').style.display = 'none';
+  document.getElementById('reg-step4').style.display = 'block';
+  document.getElementById('rd3').className = 'sdot done'; document.getElementById('rd3').textContent = '✓';
+  document.getElementById('rl34').className = 'sline done';
+  document.getElementById('rd4').className = 'sdot done'; document.getElementById('rd4').textContent = '✓';
+}
+
+// OTP auto-advance
+document.querySelectorAll('.otp-b').forEach((box, i, arr) => {
+  box.addEventListener('input', () => { if (box.value && arr[i+1]) arr[i+1].focus(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Backspace' && !box.value && arr[i-1]) arr[i-1].focus(); });
+});
+
+// ─── START on Login ──────────────────────────────────
+show('s-login');
+</script>
+</body>
+</html>
